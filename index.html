@@ -1,0 +1,444 @@
+<!--
+  ============================================================
+  VIDEO EDITOR PORTFOLIO  —  how to make it yours
+  ============================================================
+  Edit the VERTICAL (12 slots) and HORIZONTAL (6 slots) lists
+  in the <script> at the bottom.
+
+  For each clip:
+    title  -> shown on the card
+    role   -> small line under the title
+    tc     -> runtime shown in the corner
+    tags   -> little labels
+    thumb  -> preview image URL ("" = generated frame)
+    src    -> the video that plays in the popup.
+              Google Drive: share as "Anyone with the link", then use
+              https://drive.google.com/file/d/FILE_ID/preview
+              Leave src:"" to keep a slot empty (it shows dimmed).
+  Single file, no build step. Host it anywhere.
+  ============================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Reel — Video Editor Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c0e13;--bg-elev:#13161e;--bg-elev-2:#191d27;
+    --line:#252a36;--line-soft:#1c212b;
+    --text:#eef0f4;--text-dim:#9aa0ad;--text-faint:#5d6470;
+    --accent:#ff5a2b;--accent-press:#ff7a52;
+    --radius:10px;--maxw:1180px;--ease:cubic-bezier(.22,.61,.36,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:"Inter",system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.012) 0 1px,transparent 1px 3px);mix-blend-mode:overlay;opacity:.5}
+  a{color:inherit;text-decoration:none}
+  ::selection{background:var(--accent);color:#0c0e13}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 28px}
+  .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);display:flex;align-items:center;gap:12px}
+  .eyebrow .tc{color:var(--accent)}
+  .eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(12,14,19,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .ruler{max-width:var(--maxw);margin:0 auto;padding:0 28px;height:58px;display:flex;align-items:center;gap:24px;position:relative}
+  .brand{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+  .brand b{color:var(--accent)}
+  nav{display:flex;gap:2px;margin-left:auto}
+  nav a{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-dim);padding:7px 10px;border-radius:6px;transition:color .2s,background .2s;display:flex;flex-direction:column;line-height:1.2}
+  nav a span{font-size:10px;color:var(--text-faint)}
+  nav a:hover,nav a.active{color:var(--text);background:var(--bg-elev-2)}
+  nav a.active span{color:var(--accent)}
+  .playhead{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--accent);box-shadow:0 0 12px var(--accent);transition:left .08s linear;z-index:2}
+  .playhead::before{content:"";position:absolute;top:-1px;left:-4px;width:10px;height:8px;background:var(--accent);clip-path:polygon(0 0,100% 0,50% 100%)}
+
+  .hero{padding:64px 0 70px;position:relative;z-index:2}
+  .hero .eyebrow{margin-bottom:26px}
+  .hero h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(40px,8vw,92px);line-height:.96;letter-spacing:-.03em;margin-bottom:22px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero .lede{font-size:clamp(16px,2.2vw,20px);color:var(--text-dim);max-width:560px;margin-bottom:36px}
+  .hero-meta{display:flex;flex-wrap:wrap;gap:10px 8px;margin-bottom:44px}
+  .chip{font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.04em;color:var(--text-dim);border:1px solid var(--line);border-radius:100px;padding:6px 13px;text-transform:uppercase}
+  .reel{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:16/9;cursor:pointer}
+  .reel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
+  .reel.playing iframe{display:block}
+  .reel.playing .reel-cover{opacity:0;pointer-events:none}
+  .reel-cover{position:absolute;inset:0;transition:opacity .4s;background:radial-gradient(120% 90% at 30% 0%,rgba(255,90,43,.16),transparent 60%),linear-gradient(135deg,#16191f,#0c0e13 70%);display:flex;flex-direction:column;justify-content:space-between;padding:22px 24px}
+  .reel-top{display:flex;justify-content:space-between;align-items:center}
+  .rec{display:flex;align-items:center;gap:8px;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-dim)}
+  .rec i{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:blink 1.6s var(--ease) infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .reel-play{align-self:center;margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px}
+  .reel-play .btn-circ{width:80px;height:80px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;transition:transform .3s var(--ease),border-color .3s,background .3s}
+  .reel:hover .btn-circ{transform:scale(1.08);border-color:var(--accent);background:rgba(255,90,43,.12)}
+  .btn-circ svg{width:26px;height:26px;margin-left:4px;fill:var(--text)}
+  .reel-play span{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim)}
+  .reel-tc{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-faint);align-self:flex-end}
+  .reel-scrub{position:absolute;left:0;bottom:0;height:3px;width:34%;background:var(--accent)}
+
+  section{padding:84px 0;position:relative;z-index:2}
+  .section-head{margin-bottom:42px}
+  .section-head .count{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-faint);margin-left:auto}
+  .section-head .row{display:flex;align-items:baseline;gap:16px}
+  .section-head h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:clamp(28px,4.5vw,46px);letter-spacing:-.02em;margin-top:16px}
+  .subhead{display:flex;align-items:center;gap:13px;margin:46px 0 20px}
+  .subhead:first-of-type{margin-top:8px}
+  .subhead i{width:9px;height:9px;background:var(--accent);flex:none;box-shadow:0 0 10px var(--accent)}
+  .subhead b{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:19px;letter-spacing:-.01em}
+  .subhead .tc{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-faint)}
+  .subhead::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .card{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--bg-elev);transition:transform .35s var(--ease),border-color .35s,opacity .3s;display:block}
+  .card.playable{cursor:pointer}
+  .card.playable:hover{transform:translateY(-4px);border-color:#39404f}
+  .card.playable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .card.empty{opacity:.5}
+  .card.empty .badge{opacity:.6}
+  .thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000}
+  .thumb.v{aspect-ratio:9/16}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+  .thumb img.loaded{opacity:1}
+  .thumb-gen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:14px 16px}
+  .thumb-gen .frame-no{font-family:"JetBrains Mono",monospace;font-size:11px;color:rgba(255,255,255,.55)}
+  .thumb-gen .big{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(18px,3.4vw,28px);align-self:flex-start;line-height:1;opacity:.92}
+  .badge{position:absolute;top:12px;right:12px;font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.06em;color:#fff;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);padding:3px 7px;border-radius:5px;z-index:3}
+  .play-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s;z-index:4;pointer-events:none}
+  .card.playable:hover .play-ov{opacity:1}
+  .play-ov div{width:56px;height:56px;border-radius:50%;background:rgba(255,90,43,.94);display:grid;place-items:center;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+  .play-ov svg{width:21px;height:21px;margin-left:3px;fill:#0c0e13}
+  .scrub{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);left:0;opacity:0;transition:opacity .2s;box-shadow:0 0 10px var(--accent);z-index:3}
+  .card.playable:hover .scrub{opacity:1}
+  .scrub-tc{position:absolute;left:12px;bottom:12px;font-family:"JetBrains Mono",monospace;font-size:12px;background:rgba(0,0,0,.65);color:#fff;padding:3px 7px;border-radius:4px;opacity:0;transition:opacity .2s;z-index:3}
+  .card.playable:hover .scrub-tc{opacity:1}
+  .card-body{padding:16px 16px 18px;display:flex;flex-direction:column;gap:9px}
+  .card-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .card h3{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:18px;letter-spacing:-.01em}
+  .vcard h3{font-size:15px}
+  .card-tc{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);white-space:nowrap}
+  .card-role{font-size:13px;color:var(--text-dim)}
+  .vcard .card-role{font-size:12px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .tag{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--text-faint);border:1px solid var(--line-soft);padding:3px 8px;border-radius:5px}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px}
+  .vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .vcard .card-body{padding:13px 13px 15px;gap:7px}
+
+  .craft{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .craft-item{background:var(--bg-elev);padding:30px 28px;transition:background .3s}
+  .craft-item:hover{background:var(--bg-elev-2)}
+  .craft-item .n{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);margin-bottom:18px}
+  .craft-item h4{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:21px;margin-bottom:9px;letter-spacing:-.01em}
+  .craft-item p{font-size:14.5px;color:var(--text-dim)}
+
+  .about-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:54px;align-items:start}
+  .about p{font-size:clamp(16px,2vw,18.5px);color:var(--text-dim);margin-bottom:18px;line-height:1.7}
+  .about p strong{color:var(--text);font-weight:600}
+  .stats{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .stat{background:var(--bg-elev);padding:20px 22px}
+  .stat .v{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:34px;letter-spacing:-.02em}
+  .stat .v em{font-style:normal;color:var(--accent)}
+  .stat .k{font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint);margin-top:2px}
+
+  .contact{text-align:center;border-top:1px solid var(--line);margin-top:30px}
+  .contact h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(34px,7vw,72px);letter-spacing:-.03em;line-height:1;margin:18px 0 28px}
+  .contact h2 em{font-style:normal;color:var(--accent)}
+  .cta{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#0c0e13;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;padding:16px 30px;border-radius:100px;transition:background .2s,transform .2s}
+  .cta:hover{background:var(--accent-press);transform:translateY(-2px)}
+  .cta:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+  .socials{display:flex;justify-content:center;gap:8px;margin-top:30px;flex-wrap:wrap}
+  .socials a{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--text-dim);border:1px solid var(--line);padding:9px 16px;border-radius:100px;transition:color .2s,border-color .2s}
+  .socials a:hover{color:var(--text);border-color:#39404f}
+  footer{border-top:1px solid var(--line);padding:26px 0;margin-top:70px}
+  .foot{display:flex;justify-content:space-between;align-items:center;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--text-faint);flex-wrap:wrap;gap:10px}
+
+  /* ===== POPUP PLAYER ===== */
+  .modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(8,9,12,.93);backdrop-filter:blur(8px)}
+  .modal.open{display:flex}
+  .player{display:flex;flex-direction:column;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:96vw;max-height:94vh}
+  .player-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 14px;background:var(--bg-elev);border-bottom:1px solid var(--line);flex:none}
+  .player-bar .meta{display:flex;align-items:baseline;gap:12px;min-width:0}
+  .player-bar .ttl{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player-bar .ptc{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);flex:none}
+  .player-close{flex:none;width:32px;height:32px;border-radius:7px;border:1px solid var(--line);background:var(--bg-elev-2);color:var(--text-dim);font-size:18px;line-height:1;cursor:pointer;transition:color .2s,border-color .2s}
+  .player-close:hover{color:var(--text);border-color:#39404f}
+  .frame-wrap{position:relative;background:#000}
+  .frame-wrap.v{aspect-ratio:9/16;height:min(80vh,calc(94vw * 16 / 9))}
+  .frame-wrap.h{aspect-ratio:16/9;width:min(94vw,calc(82vh * 16 / 9))}
+  .frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+
+  @media(max-width:1000px){.vgrid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:760px){
+    nav{display:none}
+    .grid,.craft,.about-grid{grid-template-columns:1fr}
+    .vgrid{grid-template-columns:repeat(2,1fr)}
+    .about-grid{gap:34px}section{padding:60px 0}.hero{padding:50px 0}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="ruler">
+    <!-- >> EDIT  your name / handle -->
+    <div class="brand">JEFF <b>PARAZO</b><span class="mono" style="color:var(--text-faint);font-weight:400"> // editor</span></div>
+    <nav id="nav">
+      <a href="#reel"><span>00:00</span>Intro</a>
+      <a href="#vertical"><span>01:00</span>9:16</a>
+      <a href="#sf"><span>03:00</span>16:9</a>
+      <a href="#horizontal"><span>04:20</span>Longform</a>
+      <a href="#craft"><span>05:40</span>Craft</a>
+      <a href="#about"><span>07:00</span>About</a>
+      <a href="#contact"><span>08:10</span>Contact</a>
+    </nav>
+    <div class="playhead" id="playhead"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero" id="reel">
+    <div class="eyebrow"><span class="tc">00:00:00:00</span> Video editor — 2026</div>
+    <!-- >> EDIT  headline + role -->
+    <h1>Cuts that<br>hold <em>attention.</em></h1>
+    <p class="lede">Freelance video editor. Short-form that stops the scroll, long-form that holds the room — I take footage and find the version that moves.</p>
+    <div class="hero-meta">
+      <span class="chip">Premiere Pro</span><span class="chip">DaVinci Resolve</span>
+      <span class="chip">Color Grading</span><span class="chip">Sound Design</span>
+    </div>
+  </section>
+
+  <section id="vertical">
+    <div class="section-head">
+      <div class="eyebrow"><span class="tc">01:00</span> Vertical · 9:16<span class="count" id="vcount"></span></div>
+      <div class="row"><h2>Short-form &amp; social</h2></div>
+    </div>
+    <div class="vgrid" id="vGrid"></div>
+  </section>
+
+  <section id="sf">
+    <div class="section-head">
+      <div class="eyebrow"><span class="tc">03:00</span> Landscape · short-form<span class="count" id="sfcount"></span></div>
+      <div class="row"><h2>Short-form, 16:9</h2></div>
+    </div>
+
+    <div class="subhead"><i></i><b>Real Estate</b><span class="tc">03:00</span></div>
+    <div class="grid" id="reGrid"></div>
+
+    <div class="subhead"><i></i><b>Corporate</b><span class="tc">03:18</span></div>
+    <div class="grid" id="coGrid"></div>
+
+    <div class="subhead"><i></i><b>Color Grading</b><span class="tc">03:36</span></div>
+    <div class="grid" id="cgGrid"></div>
+  </section>
+
+  <section id="horizontal">
+    <div class="section-head">
+      <div class="eyebrow"><span class="tc">04:20</span> Longform · 16:9<span class="count" id="hcount"></span></div>
+      <div class="row"><h2>Films, brand &amp; longform</h2></div>
+    </div>
+    <div class="grid" id="hGrid"></div>
+  </section>
+
+  <section id="craft">
+    <div class="section-head"><div class="eyebrow"><span class="tc">05:40</span> Craft</div><div class="row"><h2>What I do in the suite</h2></div></div>
+    <div class="craft">
+      <div class="craft-item"><div class="n">01</div><h4>Story &amp; pacing</h4><p>Finding the structure in raw footage — where to start, what to cut, how to hold a beat so the story lands.</p></div>
+      <div class="craft-item"><div class="n">02</div><h4>Color grading</h4><p>Building a look from scratch in Resolve, matching shots, and giving every project a consistent mood.</p></div>
+      <div class="craft-item"><div class="n">03</div><h4>Motion &amp; titles</h4><p>Clean type, captions, and motion graphics that support the edit instead of shouting over it.</p></div>
+      <div class="craft-item"><div class="n">04</div><h4>Sound &amp; mix</h4><p>Dialogue cleanup, music selection, and a balanced mix so it sounds as good as it looks.</p></div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="section-head"><div class="eyebrow"><span class="tc">07:00</span> About</div></div>
+    <div class="about-grid">
+      <div class="about">
+        <!-- >> EDIT  your bio -->
+        <p><strong>I've been editing for three years</strong>, from documentary features to fast-turnaround social campaigns. What I care about most is rhythm — the feeling that a cut lands exactly when it should.</p>
+        <p>I work closely with directors and brands from the first assembly through final delivery, and I'm comfortable owning a project end to end or slotting into an existing team.</p>
+        <p>Based in Seattle, working remotely with clients worldwide. Always happy to talk through an idea before there's any footage at all.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v">3<em>yr</em></div><div class="k">Editing experience</div></div>
+        <div class="stat"><div class="v">200<em>+</em></div><div class="k">Projects delivered</div></div>
+        <div class="stat"><div class="v">40<em>M</em></div><div class="k">Views on edited work</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="contact" id="contact">
+  <div class="wrap">
+    <div class="eyebrow" style="justify-content:center"><span class="tc">08:10</span> Contact</div>
+    <h2>Got footage?<br>Let's <em>cut it.</em></h2>
+    <!-- >> EDIT  your email -->
+    <a class="cta" href="https://wa.me/639949293075">Message on WhatsApp →</a>
+    <div class="socials"><a href="https://www.facebook.com/share/18cWyMFjVG/" target="_blank" rel="noopener">Facebook</a><a href="https://wa.me/639949293075" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.linkedin.com/in/jeff-parazo-ab7ba7389" target="_blank" rel="noopener">LinkedIn</a></div>
+  </div>
+</section>
+
+<footer class="wrap"><div class="foot"><span>© 2026 Jeff Parazo</span><span id="clock">00:00:00:00</span></div></footer>
+
+<!-- ===== POPUP PLAYER ===== -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Video player">
+  <div class="player">
+    <div class="player-bar">
+      <div class="meta"><span class="ttl" id="pttl"></span><span class="ptc" id="ptc"></span></div>
+      <button class="player-close" id="pclose" aria-label="Close player">&times;</button>
+    </div>
+    <div class="frame-wrap v" id="pwrap"><iframe id="pframe" allow="autoplay; fullscreen" allowfullscreen title="Video"></iframe></div>
+  </div>
+</div>
+
+<script>
+  /* ============================================================
+     >> EDIT  YOUR CLIPS  (see the comment at the very top of the file)
+     ============================================================ */
+
+  // 12 vertical (9:16). Slots 1-3 are filled; fill the rest the same way.
+  const VERTICAL = [
+    { title:"1267 John, TN 37210", role:"Editor · Talking head", tc:"00:42", tags:["Talking head"], thumb:"https://drive.google.com/thumbnail?id=1PM4lBP2XWD5zsz_ha57O6DqZkmNOfe1N&sz=w800", src:"https://drive.google.com/file/d/1PM4lBP2XWD5zsz_ha57O6DqZkmNOfe1N/preview" },
+    { title:"Iron Workers 384", role:"Editor · Talking head", tc:"00:38", tags:["Talking head"], thumb:"https://drive.google.com/thumbnail?id=1WmmbgqSNTYuYPDWiG46OBRMhwIKQHIzN&sz=w800", src:"https://drive.google.com/file/d/1WmmbgqSNTYuYPDWiG46OBRMhwIKQHIzN/preview" },
+    { title:"AOC", role:"Editor · Talking head", tc:"00:30", tags:["Talking head"], thumb:"https://drive.google.com/thumbnail?id=1yE-L79nNi_5IzILOcRFSAmV2n3jzN092&sz=w800", src:"https://drive.google.com/file/d/1yE-L79nNi_5IzILOcRFSAmV2n3jzN092/preview" },
+    { title:"St. Jo", role:"Editor · Talking head", tc:"00:45", tags:["Talking head"], thumb:"https://drive.google.com/thumbnail?id=1aRlI0fVvgmu2bJGpSjIwyq18sjZjXFEa&sz=w800", src:"https://drive.google.com/file/d/1aRlI0fVvgmu2bJGpSjIwyq18sjZjXFEa/preview" },
+    { title:"Plan", role:"Editor · IG Reel", tc:"00:24", tags:["Reel","Branding"], thumb:"https://drive.google.com/thumbnail?id=1qz3oPFbZ2Iqtm6rvv40Cm2YFEM0zdaU4&sz=w800", src:"https://drive.google.com/file/d/1qz3oPFbZ2Iqtm6rvv40Cm2YFEM0zdaU4/preview" },
+    { title:"Journeys", role:"Editor · IG Reel", tc:"00:28", tags:["Reel","Branding"], thumb:"https://drive.google.com/thumbnail?id=1JE6qiPpmDXynOprwk0RmYAuoLL65wnpg&sz=w800", src:"https://drive.google.com/file/d/1JE6qiPpmDXynOprwk0RmYAuoLL65wnpg/preview" },
+    { title:"Falling", role:"Editor · IG Reel", tc:"00:22", tags:["Reel","Branding"], thumb:"https://drive.google.com/thumbnail?id=1K4nP4nDYauANnanmf4TlkmHO8rbSCRe-&sz=w800", src:"https://drive.google.com/file/d/1K4nP4nDYauANnanmf4TlkmHO8rbSCRe-/preview" },
+    { title:"Dream", role:"Editor · IG Reel", tc:"00:26", tags:["Reel","Branding"], thumb:"https://drive.google.com/thumbnail?id=1UakRmhf5LgGzMn8JE_6VJvmOwiRHLoAg&sz=w800", src:"https://drive.google.com/file/d/1UakRmhf5LgGzMn8JE_6VJvmOwiRHLoAg/preview" },
+    { title:"RR60", role:"Editor · Car montage", tc:"00:48", tags:["Montage","Cars"], thumb:"https://drive.google.com/thumbnail?id=18l1vhmvyKVBwluhZwo6TZ99VNlhr5d7-&sz=w800", src:"https://drive.google.com/file/d/18l1vhmvyKVBwluhZwo6TZ99VNlhr5d7-/preview" },
+    { title:"RR Q1", role:"Editor · Car montage", tc:"00:52", tags:["Montage","Cars"], thumb:"https://drive.google.com/thumbnail?id=1pQXGEVfMEXIh_FHKqvNiw9xlYuVfHc7y&sz=w800", src:"https://drive.google.com/file/d/1pQXGEVfMEXIh_FHKqvNiw9xlYuVfHc7y/preview" },
+    { title:"CIR", role:"Editor · Restaurant montage", tc:"00:40", tags:["Montage","Resto"], thumb:"https://drive.google.com/thumbnail?id=1sCA3lhzkeuQMjDnbfaxIy0Me4N8NEfCO&sz=w800", src:"https://drive.google.com/file/d/1sCA3lhzkeuQMjDnbfaxIy0Me4N8NEfCO/preview" },
+    { title:"CIR FD", role:"Editor · Restaurant montage", tc:"00:44", tags:["Montage","Resto"], thumb:"https://drive.google.com/thumbnail?id=1XSZa3eU5ICgsZYtHrmC6ECx7qW2915jT&sz=w800", src:"https://drive.google.com/file/d/1XSZa3eU5ICgsZYtHrmC6ECx7qW2915jT/preview" },
+  ];
+
+  // 6 horizontal (16:9) — send these and I'll fill them in.
+  const HORIZONTAL = [
+    { title:"Proposal", role:"Editor · Longform", tc:"03:20", tags:["Longform"], thumb:"https://drive.google.com/thumbnail?id=1KlGjCUYkpHTTuAKQqoBEPFYsStafItZb&sz=w800", src:"https://drive.google.com/file/d/1KlGjCUYkpHTTuAKQqoBEPFYsStafItZb/preview" },
+    { title:"Coddila TV", role:"Editor · TV", tc:"05:10", tags:["TV"], thumb:"https://drive.google.com/thumbnail?id=1lfAg6g9rRuKFqLrdI0NVoJLPMybx6-bz&sz=w800", src:"https://drive.google.com/file/d/1lfAg6g9rRuKFqLrdI0NVoJLPMybx6-bz/preview" },
+    { title:"Balabac TV", role:"Editor · TV", tc:"04:45", tags:["TV"], thumb:"https://drive.google.com/thumbnail?id=1yVMe5lwLbOkhAoVFEVAnPAMBSBcUDZj5&sz=w800", src:"https://drive.google.com/file/d/1yVMe5lwLbOkhAoVFEVAnPAMBSBcUDZj5/preview" },
+    { title:"Kian TV", role:"Editor · TV", tc:"06:30", tags:["TV"], thumb:"https://drive.google.com/thumbnail?id=1-op3qzJxViCEsU81AAoRShszHk2fDxJY&sz=w800", src:"https://drive.google.com/file/d/1-op3qzJxViCEsU81AAoRShszHk2fDxJY/preview" },
+    { title:"Fitness AS", role:"Editor · Fitness", tc:"02:50", tags:["Fitness"], thumb:"https://drive.google.com/thumbnail?id=1Cie3aeHaNgMJ5yJICttjAbXrDOzNE0z3&sz=w800", src:"https://drive.google.com/file/d/1Cie3aeHaNgMJ5yJICttjAbXrDOzNE0z3/preview" },
+    { title:"Veronica", role:"Editor · Longform", tc:"08:15", tags:["Film"], thumb:"https://drive.google.com/thumbnail?id=1ay4gZHQvfT2JRFZYGz4a0YZfjuHCjh0s&sz=w800", src:"https://drive.google.com/file/d/1ay4gZHQvfT2JRFZYGz4a0YZfjuHCjh0s/preview" },
+  ];
+
+  // NEW landscape short-form groups (16:9). Fill each slot like the vertical ones:
+  //   src:"https://drive.google.com/file/d/FILE_ID/preview"
+  const REALESTATE = [
+    { title:"10258 Dowling Way", role:"Real estate · Highlands Ranch, CO", tc:"01:30", tags:["Real estate"], thumb:"https://drive.google.com/thumbnail?id=1KxyCdeVTRzDe2SbuEfIXVj4OVPqqn_PE&sz=w800", src:"https://drive.google.com/file/d/1KxyCdeVTRzDe2SbuEfIXVj4OVPqqn_PE/preview" },
+    { title:"7012 E 4th Ave", role:"Real estate · Denver, CO", tc:"01:15", tags:["Real estate"], thumb:"https://drive.google.com/thumbnail?id=1ealdhnYqCGaWBnybIAGquEmCDSp_75J8&sz=w800", src:"https://drive.google.com/file/d/1ealdhnYqCGaWBnybIAGquEmCDSp_75J8/preview" },
+    { title:"ABC PT", role:"Real estate", tc:"00:55", tags:["Real estate"], thumb:"https://drive.google.com/thumbnail?id=1Xk1SMSXLdDa7KQ_wHCRw5qkTR8kmy7Xy&sz=w800", src:"https://drive.google.com/file/d/1Xk1SMSXLdDa7KQ_wHCRw5qkTR8kmy7Xy/preview" },
+    { title:"Dynasty PL", role:"Real estate", tc:"01:10", tags:["Real estate"], thumb:"https://drive.google.com/thumbnail?id=1sb4Gp-x7rFsy3BgjTdX83AYL_TxIciZ3&sz=w800", src:"https://drive.google.com/file/d/1sb4Gp-x7rFsy3BgjTdX83AYL_TxIciZ3/preview" },
+  ];
+  const CORPORATE = [
+    { title:"BCC CV", role:"Corporate · Caravan, Perth", tc:"01:00", tags:["Corporate"], thumb:"https://drive.google.com/thumbnail?id=1mNPo1-49cz8Kuq7o_cJTU0TqTHIpw91U&sz=w800", src:"https://drive.google.com/file/d/1mNPo1-49cz8Kuq7o_cJTU0TqTHIpw91U/preview" },
+    { title:"BCC AU", role:"Corporate · Caravan, Perth", tc:"00:50", tags:["Corporate"], thumb:"https://drive.google.com/thumbnail?id=181k5NbQhEvt9PeCCIG-hQJ2IUPSEjqbC&sz=w800", src:"https://drive.google.com/file/d/181k5NbQhEvt9PeCCIG-hQJ2IUPSEjqbC/preview" },
+    { title:"RR 55", role:"Corporate · Cars, Perth", tc:"00:45", tags:["Corporate"], thumb:"https://drive.google.com/thumbnail?id=1GkLRFHqBSFPvIktdQoh0OTEpdHuEGLm5&sz=w800", src:"https://drive.google.com/file/d/1GkLRFHqBSFPvIktdQoh0OTEpdHuEGLm5/preview" },
+    { title:"TOPO TH", role:"Corporate · Perth", tc:"01:20", tags:["Corporate"], thumb:"https://drive.google.com/thumbnail?id=1wfhiPJfHJ7y70rWusoOWGIOAWgixZnxG&sz=w800", src:"https://drive.google.com/file/d/1wfhiPJfHJ7y70rWusoOWGIOAWgixZnxG/preview" },
+  ];
+  const COLORGRADING = [
+    { title:"Hallway", role:"Color grade", tc:"00:20", tags:["Color","Grade"], thumb:"https://drive.google.com/thumbnail?id=1xof35fuOmWTUxBi9N5uhiE7hEgv5ylsy&sz=w800", src:"https://drive.google.com/file/d/1xof35fuOmWTUxBi9N5uhiE7hEgv5ylsy/preview" },
+    { title:"Outside", role:"Color grade", tc:"00:18", tags:["Color","Grade"], thumb:"https://drive.google.com/thumbnail?id=1KmO87Iy2PkBWpksZcIoGG8U64XVjlYO9&sz=w800", src:"https://drive.google.com/file/d/1KmO87Iy2PkBWpksZcIoGG8U64XVjlYO9/preview" },
+    { title:"Stair", role:"Color grade", tc:"00:22", tags:["Color","Grade"], thumb:"https://drive.google.com/thumbnail?id=15X2r2mXW-KLryodz2VrXU26WDMzkczn6&sz=w800", src:"https://drive.google.com/file/d/15X2r2mXW-KLryodz2VrXU26WDMzkczn6/preview" },
+    { title:"Wall", role:"Color grade", tc:"00:16", tags:["Color","Grade"], thumb:"https://drive.google.com/thumbnail?id=1ANwLE03rjr0OI4a2oHedGM9JPM10hw_V&sz=w800", src:"https://drive.google.com/file/d/1ANwLE03rjr0OI4a2oHedGM9JPM10hw_V/preview" },
+  ];
+
+  const palettes = [["#2a3340","#0c0e13"],["#3a2a2a","#0c0e13"],["#26323a","#0c0e13"],["#322a3a","#0c0e13"],["#2a3a32","#0c0e13"],["#3a352a","#0c0e13"],["#2f2a3a","#0c0e13"],["#233a39","#0c0e13"],["#3a2f26","#0c0e13"],["#263a30","#0c0e13"],["#2a2e3a","#0c0e13"],["#3a2630","#0c0e13"]];
+
+  function parseTC(s){const a=s.split(":").map(Number);return a.length===3?a[0]*3600+a[1]*60+a[2]:a[0]*60+a[1];}
+  function fmtTC(sec){return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0")+":"+String(Math.floor(Math.random()*24)).padStart(2,"0");}
+
+  function makeCard(p,i,vertical){
+    const has=!!p.src;
+    const [c1,c2]=palettes[i%palettes.length];
+    const card=document.createElement("div");
+    card.className="card"+(vertical?" vcard":"")+(has?" playable":" empty");
+    if(has){card.tabIndex=0;card.setAttribute("role","button");card.setAttribute("aria-label","Play "+p.title);}
+    card.innerHTML=
+      '<div class="thumb'+(vertical?' v':'')+'">'+
+        '<div class="thumb-gen" style="background:linear-gradient(145deg,'+c1+','+c2+')">'+
+          '<span class="frame-no">FRAME '+String(1000+i*137).padStart(5,"0")+'</span>'+
+          '<span class="big">'+p.title.split(" ")[0]+'</span>'+
+        '</div>'+
+        (p.thumb?'<img alt="'+p.title+'" data-src="'+p.thumb+'">':'')+
+        '<span class="badge">'+(vertical?'9:16':'16:9')+'</span>'+
+        (has?'<div class="play-ov"><div><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div></div>':'')+
+        '<div class="scrub"></div><div class="scrub-tc">00:00:00</div>'+
+      '</div>'+
+      '<div class="card-body">'+
+        '<div class="card-row"><h3>'+p.title+'</h3><span class="card-tc">'+p.tc+'</span></div>'+
+        '<div class="card-role">'+p.role+'</div>'+
+        '<div class="tags">'+p.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join("")+'</div>'+
+      '</div>';
+
+    const img=card.querySelector("img");
+    if(img){const r=new Image();r.onload=function(){img.src=img.dataset.src;img.classList.add("loaded");};r.src=img.dataset.src;}
+
+    const thumb=card.querySelector(".thumb");
+    const scrub=card.querySelector(".scrub"),stc=card.querySelector(".scrub-tc");
+    thumb.addEventListener("mousemove",function(e){
+      const rect=thumb.getBoundingClientRect();
+      const x=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+      scrub.style.left=(x*100)+"%";stc.textContent=fmtTC(Math.floor(x*parseTC(p.tc||"00:30")));
+    });
+
+    if(has){
+      card.addEventListener("click",function(){openPlayer(p,vertical);});
+      card.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openPlayer(p,vertical);}});
+    }
+    return card;
+  }
+
+  const vGrid=document.getElementById("vGrid");
+  VERTICAL.forEach(function(p,i){vGrid.appendChild(makeCard(p,i,true));});
+  const hGrid=document.getElementById("hGrid");
+  HORIZONTAL.forEach(function(p,i){hGrid.appendChild(makeCard(p,i,false));});
+  [["reGrid",REALESTATE],["coGrid",CORPORATE],["cgGrid",COLORGRADING]].forEach(function(g){
+    const el=document.getElementById(g[0]);
+    g[1].forEach(function(p,i){el.appendChild(makeCard(p,i,false));});
+  });
+  (function(){
+    const all=REALESTATE.concat(CORPORATE,COLORGRADING);
+    document.getElementById("sfcount").textContent=all.filter(function(p){return p.src;}).length+" / "+all.length+" filled";
+  })();
+  document.getElementById("vcount").textContent=VERTICAL.filter(function(p){return p.src;}).length+" / "+VERTICAL.length+" filled";
+  document.getElementById("hcount").textContent=HORIZONTAL.filter(function(p){return p.src;}).length+" / "+HORIZONTAL.length+" filled";
+
+  /* popup player */
+  const modal=document.getElementById("modal"),pframe=document.getElementById("pframe"),pwrap=document.getElementById("pwrap"),pttl=document.getElementById("pttl"),ptc=document.getElementById("ptc");
+  function openPlayer(p,vertical){
+    pframe.src=p.src;pttl.textContent=p.title;ptc.textContent=p.tc;
+    pwrap.className="frame-wrap "+(vertical?"v":"h");
+    modal.classList.add("open");document.body.style.overflow="hidden";
+  }
+  function closePlayer(){modal.classList.remove("open");pframe.src="";document.body.style.overflow="";}
+  document.getElementById("pclose").addEventListener("click",closePlayer);
+  modal.addEventListener("click",function(e){if(e.target===modal)closePlayer();});
+  addEventListener("keydown",function(e){if(e.key==="Escape")closePlayer();});
+
+  /* scroll playhead + active nav */
+  const ph=document.getElementById("playhead");
+  const links=[].slice.call(document.querySelectorAll("#nav a"));
+  const secs=links.map(function(l){return document.querySelector(l.getAttribute("href"));});
+  function onScroll(){
+    const max=document.body.scrollHeight-innerHeight;
+    ph.style.left=((max>0?scrollY/max:0)*100)+"%";
+    let idx=0;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<=innerHeight*0.4)idx=i;});
+    links.forEach(function(l,i){l.classList.toggle("active",i===idx);});
+  }
+  addEventListener("scroll",onScroll,{passive:true});addEventListener("resize",onScroll);onScroll();
+
+  /* footer clock */
+  let f=0;const clock=document.getElementById("clock");
+  setInterval(function(){f++;const tf=f%24,ts=Math.floor(f/24);
+    clock.textContent="00:"+String(Math.floor(ts/60)%60).padStart(2,"0")+":"+String(ts%60).padStart(2,"0")+":"+String(tf).padStart(2,"0");},42);
+</script>
+</body>
+</html>
